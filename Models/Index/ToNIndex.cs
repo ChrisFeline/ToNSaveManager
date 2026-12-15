@@ -9,16 +9,9 @@ namespace ToNSaveManager.Models.Index {
 
         public static ToNIndex Import()
         {
-            using (Stream? stream = Program.GetEmbededResource("index.json"))
-            {
-                if (stream == null) return new ToNIndex();
-
-                using (StreamReader reader = new StreamReader(stream))
-                {
-                    string json = reader.ReadToEnd();
-                    return JsonConvert.DeserializeObject<ToNIndex>(json) ?? new ToNIndex();
-                }
-            }
+            string? json = Program.GetEmbededContent("index.json");
+            if (string.IsNullOrEmpty(json)) return new ToNIndex();
+            return JsonConvert.DeserializeObject<ToNIndex>(json) ?? new ToNIndex();
         }
         #endregion
 #endif

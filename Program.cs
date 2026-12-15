@@ -1,5 +1,3 @@
-using System;
-using System.Diagnostics;
 using System.Drawing.Text;
 using System.Globalization;
 using System.Reflection;
@@ -7,8 +5,6 @@ using System.Runtime.InteropServices;
 using ToNSaveManager.Localization;
 using ToNSaveManager.Models;
 using ToNSaveManager.Utils;
-using ToNSaveManager.Utils.API;
-using ToNSaveManager.Utils.Discord;
 using ToNSaveManager.Utils.LogParser;
 
 namespace ToNSaveManager
@@ -145,6 +141,17 @@ namespace ToNSaveManager
         {
             return Assembly.GetExecutingAssembly()
                 .GetManifestResourceStream($"ToNSaveManager.Resources.{name}");
+        }
+
+        internal static string? GetEmbededContent(string name) {
+            using (Stream? stream = GetEmbededResource(name)) {
+                if (stream == null) return null;
+
+                using (StreamReader reader = new StreamReader(stream)) {
+                    string json = reader.ReadToEnd();
+                    return json;
+                }
+            }
         }
 
         internal static Version? GetVersion()

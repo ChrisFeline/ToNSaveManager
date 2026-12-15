@@ -357,6 +357,11 @@ namespace ToNSaveManager.Utils.API {
         }
 
         static Dictionary<string, Regex>? RegularExpressions;
+        static bool RegexError = false;
+        static bool RegexRetry = false;
+
+        const string REGEX_URL = "https://app.tontrack.me/regex.json";
+        const string REGEX_MIRROR = "https://raw.githubusercontent.com/ChrisFeline/ToNSaveManager/refs/heads/main/Resources/regex.json";
 
         public class RegexConverter : JsonConverter<Regex> {
             public override Regex ReadJson(JsonReader reader, Type objectType, Regex? existingValue, bool hasExistingValue, JsonSerializer serializer) {
@@ -370,18 +375,34 @@ namespace ToNSaveManager.Utils.API {
         }
 
         internal static void OnReadLine(string line) {
+            if (RegexError) return;
             line = line.TrimEnd();
 
             if (RegularExpressions == null) {
                 try {
                     using (HttpClient client = new HttpClient()) {
-                        const string url = "https://app.tontrack.me/regex.json";
+                        string url = RegexRetry ? REGEX_MIRROR : REGEX_URL;
+                        Logger.Print("Loading tracker regex from: " + url);
+
                         string result = client.GetStringAsync(url).Result;
 
                         RegularExpressions = JsonConvert.DeserializeObject<Dictionary<string, Regex>>(result, new RegexConverter());
                     }
                 } catch (Exception ex) {
-                    Logger.Error("An error ocurred while trying to Fetch data from: tontrack.me\n" + ex);
+                    Logger.Error("An error ocurred while trying to Fetch regex data...\n" + ex);
+
+                    if (RegexRetry) {
+                        Logger.Print("Attempting to fetch regex from memory...");
+                        string? result = Program.GetEmbededContent("regex.json");
+                        if (!string.IsNullOrEmpty(result))
+                            RegularExpressions = JsonConvert.DeserializeObject<Dictionary<string, Regex>>(result, new RegexConverter());
+
+                        RegexError = RegularExpressions == null;
+                    } else {
+                        Logger.Print("Attempting to fetch regex from mirror...");
+                        RegexRetry = true;
+                        OnReadLine(line);
+                    }
                     return;
                 }
             }
